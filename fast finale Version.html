@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Büroartikel Klein. – Rechnungs-App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --danger: #e11d48;
+      --success: #0d9488;
+      --text: #1e293b;
+      --bg: #ffffff;
+      --card-bg: #f8fafc;
+      --border: #e2e8f0;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px;
+      background: var(--bg);
+      border-radius: 16px;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .logo-placeholder {
+      width: 110px;
+      height: 50px;
+      background: #dbeafe;
+      border: 1px dashed var(--primary);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    .warenkorb, .einstellungen {
+      position: relative;
+      cursor: pointer;
+      font-size: 24px;
+      color: var(--primary);
+      margin-left: 16px;
+    }
+
+    .warenkorb-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background: var(--danger);
+      color: white;
+      font-size: 10px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      margin-bottom: 24px;
+      background: var(--bg);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 14px;
+      background: #f1f5f9;
+      border: none;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--bg);
+      color: var(--primary);
+    }
+
+    .tab-content { 
+      display: none; 
+      max-height: calc(100vh - 200px);
+      overflow-y: auto;
+      padding: 10px 0;
+    }
+    .tab-content.active { display: block; }
+
+    /* Form Inline */
+    .form-inline {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .form-inline > div { flex: 1; min-width: 250px; }
+
+    label { 
+      display: block; 
+      font-weight: 600; 
+      margin-bottom: 6px; 
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+    }
+    textarea { min-height: 60px; resize: vertical; }
+
+    /* Buttons */
+    .button-row {
+      display: flex;
+      gap: 12px;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-secondary { background: #6b7280; color: white; }
+
+    /* Warenliste */
+    .gruppe {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .gruppen-ueberschrift {
+      font-weight: 700;
+      font-size: 17px;
+      margin-bottom: 12px;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+    }
+    .gruppen-ueberschrift::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 16px;
+      background: var(--primary);
+      border-radius: 2px;
+      margin-right: 10px;
+    }
+
+    .produkt {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .produkt-info { flex: 1; }
+    .produkt-name { font-weight: 500; font-size: 15px; }
+    .produkt-preis { color: #64748b; font-size: 14px; }
+
+    .btn-plus {
+      background: var(--primary);
+      color: white;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Kundenkarte */
+    .kunde-card {
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      background: white;
+    }
+    .kunde-header {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .kunde-actions a {
+      color: var(--primary);
+      text-decoration: none;
+      margin-right: 12px;
+    }
+
+    /* Dashboard */
+    .dashboard-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .uhr {
+      text-align: center;
+    }
+    .uhr-analog {
+      width: 120px;
+      height: 120px;
+      border: 4px solid var(--primary);
+      border-radius: 50%;
+      position: relative;
+      margin: 0 auto 10px;
+    }
+    .zeiger {
+      position: absolute;
+      background: var(--text);
+      transform-origin: bottom center;
+      left: 50%;
+      bottom: 50%;
+    }
+    .zeiger.stunde { width: 4px; height: 30px; }
+    .zeiger.minute { width: 2px; height: 45px; background: #64748b; }
+
+    .rechnung-item {
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 16px;
+      background: white;
+      cursor: pointer;
+      transition: box-shadow 0.2s;
+    }
+    .rechnung-item:hover {
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .rechnung-status {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-offen { background: #fee2e2; color: #b91c1c; }
+    .status-versendet { background: #fef3c7; color: #b45309; }
+    .status-bezahlt { background: #dcfce7; color: #166534; }
+
+    .aufgaben-liste {
+      margin-top: 24px;
+    }
+    .aufgabe {
+      padding: 12px;
+      border-left: 4px solid var(--danger);
+      background: #fef2f2;
+      margin-bottom: 10px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    /* Scroll-to-top */
+    #scroll-top {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      width: 50px;
+      height: 50px;
+      background: var(--primary);
+      color: white;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      z-index: 1000;
+    }
+
+    /* Popups */
+    .popup-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.6);
+      z-index: 2000;
+    }
+    .popup-content {
+      background: white;
+      width: 90%;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 24px;
+      border-radius: 16px;
+      position: relative;
+    }
+    .popup-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      font-size: 24px;
+      cursor: pointer;
+      color: #94a3b8;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Scroll-to-top -->
+  <div id="scroll-top" onclick="scrollToTop()">↑</div>
+
+  <!-- Popups -->
+  <div id="warenkorb-popup" class="popup-overlay">
+    <div class="popup-content">
+      <div class="popup-close" onclick="schliesseWarenkorb()">✖</div>
+      <h3>🛒 Dein Warenkorb</h3>
+      <div id="warenkorb-inhalt"></div>
+      <div style="margin-top:20px;">
+        <button class="btn btn-secondary" onclick="schliesseWarenkorb()">Weiter einkaufen</button>
+        <button class="btn btn-danger" onclick="rechnungAusWarenkorb()">Rechnung erstellen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="kunde-bearbeiten-popup" class="popup-overlay">
+    <div class="popup-content">
+      <div class="popup-close" onclick="schliesseKundePopup()">✖</div>
+      <h3>Kunden bearbeiten</h3>
+      <div id="kunde-bearbeiten-form"></div>
+      <button class="btn btn-primary" style="margin-top:16px;" onclick="speichereBearbeitetenKunden()">✅ Änderungen speichern</button>
+    </div>
+  </div>
+
+  <div id="einstellungen-popup" class="popup-overlay">
+    <div class="popup-content">
+      <div class="popup-close" onclick="schliesseEinstellungen()">✖</div>
+      <h3>⚙️ Einstellungen</h3>
+      <div class="form-group">
+        <label>Firmenname</label>
+        <input type="text" id="einstellung-firma" value="Büroartikel Klein.">
+      </div>
+      <div class="form-group">
+        <label>Standard-Zahlungsziel (Tage)</label>
+        <input type="number" id="einstellung-zahlungsziel" value="14" min="1" max="60">
+      </div>
+      <button class="btn btn-primary" style="margin-top:16px;" onclick="speichereEinstellungen()">Speichern</button>
+    </div>
+  </div>
+
+  <div id="rechnungs-ansicht-popup" class="popup-overlay">
+    <div class="popup-content">
+      <div class="popup-close" onclick="schliesseRechnungsansicht()">✖</div>
+      <div id="rechnungs-ansicht-inhalt"></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Header -->
+    <div class="header no-print">
+      <div>
+        <h1 style="font-size:26px; font-weight:700; color:#2563eb;">Büroartikel Klein.</h1>
+      </div>
+      <div class="logo-placeholder">Logo<br><small>Klein.</small></div>
+      <div>
+        <div class="warenkorb no-print" onclick="oeffneWarenkorb()">🛒<span class="warenkorb-badge" id="warenkorb-anzahl">0</span></div>
+        <div class="einstellungen no-print" onclick="oeffneEinstellungen()">⚙️</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs no-print">
+      <button class="tab-btn active" data-tab="rechnung">📄 Rechnung erstellen</button>
+      <button class="tab-btn" data-tab="kunden">👥 Kunden verwalten</button>
+      <button class="tab-btn" data-tab="dashboard">📊 Dashboard</button>
+    </div>
+
+    <!-- Tab: Rechnung -->
+    <div class="tab-content active" id="tab-rechnung">
+      <div class="form-inline">
+        <div>
+          <label>Kunde auswählen <span style="color:red">*</span></label>
+          <select id="kunden-auswahl" required>
+            <option value="">– Wähle einen Kunden –</option>
+          </select>
+        </div>
+        <div>
+          <label>Rechnungsnummer</label>
+          <input type="text" id="rechnungsnummer" readonly>
+        </div>
+        <div>
+          <label>Datum</label>
+          <input type="date" id="datum">
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button class="btn btn-danger" onclick="bestellungLeeren()">🔄 Bestellung leeren</button>
+        <button class="btn btn-primary" onclick="oeffneDruckvorschau()">🖨️ Druckvorschau</button>
+      </div>
+
+      <!-- NEU: Artikel hinzufügen -->
+      <h2>➕ Neuen Artikel anlegen</h2>
+      <div class="form-inline">
+        <div><input type="text" id="neu-artikel-name" placeholder="Artikelname"></div>
+        <div><input type="number" id="neu-artikel-preis" placeholder="Preis (€)" step="0.01"></div>
+        <div>
+          <select id="neu-artikel-gruppe">
+            <option value="">– Kategorie wählen –</option>
+          </select>
+        </div>
+        <div><button class="btn btn-primary" onclick="artikelSpeichern()">+ Speichern</button></div>
+      </div>
+
+      <!-- SUCHEN + FILTERN -->
+      <div class="form-inline" style="margin: 20px 0;">
+        <div>
+          <label>Artikel suchen</label>
+          <input type="text" id="artikel-suche" placeholder="Name oder Nummer..." oninput="filterWarenliste()">
+        </div>
+        <div>
+          <label>Kategorie filtern</label>
+          <select id="artikel-gruppe-filter" onchange="filterWarenliste()">
+            <option value="">Alle Kategorien</option>
+          </select>
+        </div>
+      </div>
+
+      <h2>🛒 Warenliste</h2>
+      <div id="warenliste-gruppiert"></div>
+    </div>
+
+    <!-- Tab: Kunden -->
+    <div class="tab-content" id="tab-kunden">
+      <h2>Neuen Kunden anlegen</h2>
+      <div class="form-inline">
+        <div><label>Firmenname <span style="color:red">*</span></label><input type="text" id="kunde-firma"></div>
+        <div><label>Ansprechpartner</label><input type="text" id="kunde-ansprechpartner"></div>
+        <div><label>E-Mail</label><input type="email" id="kunde-email"></div>
+        <div><label>Telefon</label><input type="tel" id="kunde-telefon"></div>
+      </div>
+      <div class="form-inline">
+        <div><label>Straße</label><input type="text" id="kunde-strasse"></div>
+        <div><label>PLZ</label><input type="text" id="kunde-plz"></div>
+        <div><label>Ort</label><input type="text" id="kunde-ort"></div>
+        <div><label>Land</label><select id="kunde-land"><option>Deutschland</option><option>Österreich</option><option>Schweiz</option></select></div>
+      </div>
+      <div class="form-inline">
+        <div><label>USt-IdNr.</label><input type="text" id="kunde-ustid"></div>
+        <div><label>Zahlungsziel (Tage)</label><input type="number" id="kunde-zahlungsziel" value="14"></div>
+      </div>
+      <button class="btn btn-primary" style="margin:16px 0;" onclick="kundeSpeichern()">+ Kunden speichern</button>
+
+      <h2>Gespeicherte Kunden</h2>
+      <div id="kunden-liste"></div>
+    </div>
+
+    <!-- Tab: Dashboard -->
+    <div class="tab-content" id="tab-dashboard">
+      <div class="dashboard-header">
+        <div>
+          <h2>📊 Dashboard</h2>
+          <p>Willkommen zurück! Hier siehst du alle wichtigen Informationen auf einen Blick.</p>
+        </div>
+        <div class="uhr">
+          <div class="uhr-analog" id="uhr-analog">
+            <div class="zeiger stunde" id="zeiger-stunde"></div>
+            <div class="zeiger minute" id="zeiger-minute"></div>
+          </div>
+          <div id="datum-uhrzeit"></div>
+        </div>
+      </div>
+
+      <h3>📬 Erstellte Rechnungen</h3>
+      <div id="rechnungen-liste"></div>
+
+      <div class="aufgaben-liste">
+        <h3>❗ Offene Aufgaben</h3>
+        <div class="aufgabe">Rechnung 2025-001: Noch nicht versendet</div>
+        <div class="aufgabe">Kunde "Muster GmbH" benötigt USt-IdNr.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // === INIT ===
+    const { jsPDF } = window.jspdf;
+    const heute = new Date();
+    document.getElementById("datum").valueAsDate = heute;
+    document.getElementById("datum-uhrzeit").textContent = heute.toLocaleDateString("de-DE") + " • " + heute.toLocaleTimeString("de-DE").slice(0,5);
+
+    // Uhr aktualisieren
+    function updateUhr() {
+      const now = new Date();
+      const stunden = now.getHours() % 12;
+      const minuten = now.getMinutes();
+      const stundeWinkel = (stunden * 30) + (minuten * 0.5);
+      const minuteWinkel = minuten * 6;
+      document.getElementById("zeiger-stunde").style.transform = `translateX(-50%) rotate(${stundeWinkel}deg)`;
+      document.getElementById("zeiger-minute").style.transform = `translateX(-50%) rotate(${minuteWinkel}deg)`;
+      document.getElementById("datum-uhrzeit").textContent = now.toLocaleDateString("de-DE") + " • " + now.toLocaleTimeString("de-DE").slice(0,5);
+    }
+    setInterval(updateUhr, 1000);
+    updateUhr();
+
+    // === DATEN ===
+    let kunden = JSON.parse(localStorage.getItem("kunden")) || [];
+    let rechnungen = JSON.parse(localStorage.getItem("rechnungen")) || [];
+    let warenkorb = JSON.parse(localStorage.getItem("warenkorb")) || [];
+    let naechsteRechnungsnummer = localStorage.getItem("naechsteRechnungsnummer") || "2025-001";
+    let naechsteKundennummer = localStorage.getItem("naechsteKundennummer") || "K-1001";
+    let einstellungen = JSON.parse(localStorage.getItem("einstellungen")) || { firma: "Büroartikel Klein.", zahlungsziel: 14 };
+
+    // Warenliste aus Excel (mit Gruppen)
+    const warenliste = [
+      { id: "8875-1-001", name: "Aktenordner, Polypyrol-beschichtet, 50 mm", preis: 2.89, gruppe: "Aktenordner & -vernichter" },
+      { id: "8875-1-002", name: "Aktenordner, Polypyrol-beschichtet, 75 mm", preis: 3.39, gruppe: "Aktenordner & -vernichter" },
+      { id: "8875-1-003", name: "Aktenordner, Standard, 50 mm breit", preis: 1.89, gruppe: "Aktenordner & -vernichter" },
+      { id: "8875-1-004", name: "Aktenordner, Standard, 75 mm breit", preis: 2.29, gruppe: "Aktenordner & -vernichter" },
+      { id: "8875-1-005", name: "Aktenvernichter, Partikelschnitt", preis: 119.00, gruppe: "Aktenordner & -vernichter" },
+      { id: "8875-1-006", name: "Aktenvernichter, Streifenschnitt", preis: 59.00, gruppe: "Aktenordner & -vernichter" },
+      { id: "8875-2-007", name: "Briefumschläge, 1.000 Stück kurz", preis: 9.99, gruppe: "Briefumschläge & Versand" },
+      { id: "8875-2-008", name: "Briefumschläge, 1.000 Stück lang", preis: 10.99, gruppe: "Briefumschläge & Versand" },
+      { id: "8875-19-056", name: "Versandtaschen C4, 250 Stück", preis: 13.99, gruppe: "Briefumschläge & Versand" },
+      { id: "8875-19-057", name: "Versandtaschen C5, 250 Stück", preis: 10.99, gruppe: "Briefumschläge & Versand" },
+      { id: "8875-2-009", name: "Büroklammern, 26 mm, 1.000 Stück", preis: 2.59, gruppe: "Büroklammern" },
+      { id: "8875-2-010", name: "Büroklammern, 26 mm, 500 Stück", preis: 1.45, gruppe: "Büroklammern" },
+      { id: "8875-2-011", name: "Büroklammern, 50 mm, 100 Stück", preis: 1.19, gruppe: "Büroklammern" },
+      { id: "8875-2-012", name: "Büroklammern, 50 mm, 250 Stück", preis: 2.65, gruppe: "Büroklammern" },
+      { id: "8875-3-013", name: "Computer-Disketten, formatiert, 10 Stück", preis: 3.99, gruppe: "Disketten" },
+      { id: "8875-3-014", name: "Computer-Disketten, unformatiert, 10 Stück", preis: 3.49, gruppe: "Disketten" },
+      { id: "8875-4-015", name: "Druckertinte schwarz, Noshiro-Drucker", preis: 19.89, gruppe: "Druckertinte" },
+      { id: "8875-4-016", name: "Druckertinte farbig, Noshiro-Drucker", preis: 29.89, gruppe: "Druckertinte" },
+      { id: "8875-4-017", name: "Druckertinte schwarz, ABC-Drucker", preis: 29.99, gruppe: "Druckertinte" },
+      { id: "8875-4-018", name: "Druckertinte farbig, ABC-Drucker", preis: 39.99, gruppe: "Druckertinte" },
+      { id: "8875-4-019", name: "Druckertinte schwarz, Commander-Drucker", preis: 15.99, gruppe: "Druckertinte" },
+      { id: "8875-4-020", name: "Druckertinte farbig, Commander-Drucker", preis: 25.99, gruppe: "Druckertinte" },
+      { id: "8875-5-021", name: "Fineliner, einzeln, schwarz", preis: 0.32, gruppe: "Fineliner" },
+      { id: "8875-5-022", name: "Fineliner, farbsortiert, 10 Stück-Packung", preis: 3.49, gruppe: "Fineliner" },
+      { id: "8875-5-023", name: "Fineliner, farbsortiert, 20 Stück-Packung", preis: 6.79, gruppe: "Fineliner" },
+      { id: "8875-6-024", name: "Haftnotizblock, 50x40 mm", preis: 0.29, gruppe: "Haftnotizen & Hängemappen" },
+      { id: "8875-6-025", name: "Haftnotizblock, 75x125 mm", preis: 0.69, gruppe: "Haftnotizen & Hängemappen" },
+      { id: "8875-6-026", name: "Haftnotizblock, 75x75 mm", preis: 0.49, gruppe: "Haftnotizen & Hängemappen" },
+      { id: "8875-6-027", name: "Hängemappen", preis: 0.42, gruppe: "Haftnotizen & Hängemappen" },
+      { id: "8875-6-028", name: "Hängetaschen", preis: 0.52, gruppe: "Haftnotizen & Hängemappen" },
+      { id: "8875-9-029", name: "Klebeband, transparent, 10 m x 12 mm", preis: 0.29, gruppe: "Klebeartikel" },
+      { id: "8875-9-030", name: "Klebeband, transparent, 33 m x 12 mm", preis: 0.69, gruppe: "Klebeartikel" },
+      { id: "8875-9-031", name: "Klebeband, transparent, 33 m x 19 mm", preis: 0.89, gruppe: "Klebeartikel" },
+      { id: "8875-9-032", name: "Klebestift, 10 g", preis: 0.75, gruppe: "Klebeartikel" },
+      { id: "8875-9-033", name: "Klebestift, 20 g", preis: 1.25, gruppe: "Klebeartikel" },
+      { id: "8875-9-034", name: "Klebestift, 40 g", preis: 1.79, gruppe: "Klebeartikel" },
+      { id: "8875-9-035", name: "Kopierpapier, farbig sortiert, 500 Blatt", preis: 17.99, gruppe: "Kopierpapier" },
+      { id: "8875-9-036", name: "Kopierpapier de Lux, 500 Blatt", preis: 7.99, gruppe: "Kopierpapier" },
+      { id: "8875-9-037", name: "Kopierpapier Extra fein, 500 Blatt", preis: 5.59, gruppe: "Kopierpapier" },
+      { id: "8875-9-038", name: "Kopierpapier Standard, 500 Blatt", preis: 3.59, gruppe: "Kopierpapier" },
+      { id: "8875-9-039", name: "Kugelschreiber Standardausführung", preis: 0.15, gruppe: "Kugelschreiber & Minen" },
+      { id: "8875-9-040", name: "Kugelschreiber mit Großraum-Mine", preis: 1.99, gruppe: "Kugelschreiber & Minen" },
+      { id: "8875-9-041", name: "Kugelschreiber aus Edelstahl", preis: 5.99, gruppe: "Kugelschreiber & Minen" },
+      { id: "8875-9-042", name: "Kugelschreiber-Sortiment, 25 Stück", preis: 7.50, gruppe: "Kugelschreiber & Minen" },
+      { id: "8875-9-043", name: "Kugelschreibermine Großraum, 5 Stück-Packung", preis: 8.75, gruppe: "Kugelschreiber & Minen" },
+      { id: "8875-9-044", name: "Kugelschreibermine Standard, 5 Stück-Packung", preis: 1.30, gruppe: "Kugelschreiber & Minen" },
+      { id: "8875-14-045", name: "Packband", preis: 0.89, gruppe: "Packband & Scheren" },
+      { id: "8875-16-046", name: "Schere, 16 cm", preis: 1.99, gruppe: "Packband & Scheren" },
+      { id: "8875-16-047", name: "Schere, 21 cm", preis: 2.59, gruppe: "Packband & Scheren" },
+      { id: "8875-16-048", name: "Schere, 25,5 cm", preis: 2.99, gruppe: "Packband & Scheren" },
+      { id: "8875-16-049", name: "Schreibblock, kariert", preis: 0.89, gruppe: "Schreibblöcke" },
+      { id: "8875-16-050", name: "Schreibblock, liniert", preis: 0.85, gruppe: "Schreibblöcke" },
+      { id: "8875-16-051", name: "Schreibblock, weiß, unliniert", preis: 0.75, gruppe: "Schreibblöcke" },
+      { id: "8875-16-052", name: "Stahlkassette, Größe I (16x12x75 mm)", preis: 14.99, gruppe: "Stahlkassetten" },
+      { id: "8875-16-053", name: "Stahlkassette, Größe II (20x15x75 mm)", preis: 24.99, gruppe: "Stahlkassetten" },
+      { id: "8875-16-054", name: "Stahlkassette, Größe III (25x19x80 mm)", preis: 34.99, gruppe: "Stahlkassetten" },
+      { id: "8875-16-055", name: "Stahlkassette, Größe IV (30x22x80 mm)", preis: 44.99, gruppe: "Stahlkassetten" },
+      { id: "8875-20-058", name: "Zeichenbrett", preis: 29.95, gruppe: "Zeichenbedarf" }
+    ];
+
+    // === SCROLL-TO-TOP ===
+    window.addEventListener('scroll', () => {
+      const btn = document.getElementById("scroll-top");
+      if (window.scrollY > 300) btn.style.display = "flex";
+      else btn.style.display = "none";
+    });
+    function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+    // === TABS ===
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    // === WARENKORB ===
+    function aktualisiereWarenkorbAnzeige() {
+      const anzahl = warenkorb.reduce((sum, p) => sum + p.menge, 0);
+      const badge = document.getElementById("warenkorb-anzahl");
+      badge.textContent = anzahl || "";
+      badge.style.display = anzahl ? "flex" : "none";
+    }
+
+    function fuegeZumWarenkorbHinzu(id) {
+      const produkt = warenliste.find(p => p.id === id);
+      if (!produkt) return;
+      const exist = warenkorb.find(p => p.id === id);
+      if (exist) exist.menge++;
+      else warenkorb.push({...produkt, menge: 1});
+      localStorage.setItem("warenkorb", JSON.stringify(warenkorb));
+      aktualisiereWarenkorbAnzeige();
+    }
+
+    // === WARENLISTE MIT FILTER ===
+    function getAlleGruppen() {
+      const gruppen = [...new Set(warenliste.map(p => p.gruppe))];
+      return gruppen.sort();
+    }
+
+    function befuellenGruppenDropdowns() {
+      const gruppen = getAlleGruppen();
+      const filterSelect = document.getElementById("artikel-gruppe-filter");
+      const neuSelect = document.getElementById("neu-artikel-gruppe");
+
+      filterSelect.innerHTML = '<option value="">Alle Kategorien</option>';
+      gruppen.forEach(g => {
+        const opt = document.createElement("option");
+        opt.value = g;
+        opt.textContent = g;
+        filterSelect.appendChild(opt);
+      });
+
+      neuSelect.innerHTML = '<option value="">– Kategorie wählen –</option>';
+      gruppen.forEach(g => {
+        const opt = document.createElement("option");
+        opt.value = g;
+        opt.textContent = g;
+        neuSelect.appendChild(opt);
+      });
+    }
+
+    function filterWarenliste() {
+      const suchbegriff = document.getElementById("artikel-suche").value.toLowerCase();
+      const gruppeFilter = document.getElementById("artikel-gruppe-filter").value;
+
+      let gefiltert = warenliste.filter(p => {
+        const matchSuche = p.name.toLowerCase().includes(suchbegriff) || p.id.includes(suchbegriff);
+        const matchGruppe = !gruppeFilter || p.gruppe === gruppeFilter;
+        return matchSuche && matchGruppe;
+      });
+
+      const gruppen = {};
+      gefiltert.forEach(p => {
+        if (!gruppen[p.gruppe]) gruppen[p.gruppe] = [];
+        gruppen[p.gruppe].push(p);
+      });
+
+      const container = document.getElementById("warenliste-gruppiert");
+      if (gefiltert.length === 0) {
+        container.innerHTML = "<p>Keine Artikel gefunden.</p>";
+        return;
+      }
+
+      container.innerHTML = "";
+      Object.keys(gruppen).sort().forEach(name => {
+        const div = document.createElement("div");
+        div.className = "gruppe";
+        div.innerHTML = `<div class="gruppen-ueberschrift">${name}</div>`;
+        gruppen[name].forEach(p => {
+          const pDiv = document.createElement("div");
+          pDiv.className = "produkt";
+          pDiv.innerHTML = `
+            <div class="produkt-info">
+              <div class="produkt-name">${p.name}</div>
+              <div class="produkt-preis">${p.preis.toFixed(2)} €</div>
+            </div>
+            <button class="btn-plus" onclick="fuegeZumWarenkorbHinzu('${p.id}')">+</button>
+          `;
+          div.appendChild(pDiv);
+        });
+        container.appendChild(div);
+      });
+    }
+
+    function artikelSpeichern() {
+      const name = document.getElementById("neu-artikel-name").value.trim();
+      const preisText = document.getElementById("neu-artikel-preis").value;
+      const gruppe = document.getElementById("neu-artikel-gruppe").value;
+
+      if (!name || !preisText || !gruppe) {
+        alert("Bitte fülle alle Felder aus.");
+        return;
+      }
+
+      const preis = parseFloat(preisText);
+      if (isNaN(preis) || preis <= 0) {
+        alert("Ungültiger Preis.");
+        return;
+      }
+
+      const neueId = `custom-${Date.now()}`;
+      const neuerArtikel = { id: neueId, name, preis, gruppe };
+      warenliste.push(neuerArtikel);
+
+      befuellenGruppenDropdowns();
+      filterWarenliste();
+
+      document.getElementById("neu-artikel-name").value = "";
+      document.getElementById("neu-artikel-preis").value = "";
+      document.getElementById("neu-artikel-gruppe").value = "";
+
+      alert("Artikel erfolgreich hinzugefügt!");
+    }
+
+    // === KUNDEN ===
+    function kundeSpeichern() {
+      const firma = document.getElementById("kunde-firma").value.trim();
+      if (!firma) return alert("Firmenname ist Pflicht!");
+      const kunde = {
+        id: Date.now().toString(),
+        kundennummer: naechsteKundennummer,
+        firma,
+        ansprechpartner: document.getElementById("kunde-ansprechpartner").value.trim(),
+        email: document.getElementById("kunde-email").value.trim(),
+        telefon: document.getElementById("kunde-telefon").value.trim(),
+        strasse: document.getElementById("kunde-strasse").value.trim(),
+        plz: document.getElementById("kunde-plz").value.trim(),
+        ort: document.getElementById("kunde-ort").value.trim(),
+        land: document.getElementById("kunde-land").value,
+        ustid: document.getElementById("kunde-ustid").value.trim(),
+        zahlungsziel: parseInt(document.getElementById("kunde-zahlungsziel").value) || einstellungen.zahlungsziel
+      };
+
+      kunden.push(kunde);
+      localStorage.setItem("kunden", JSON.stringify(kunden));
+
+      const neueKundennummer = `K-${parseInt(naechsteKundennummer.split("-")[1]) + 1}`;
+      naechsteKundennummer = neueKundennummer;
+      localStorage.setItem("naechsteKundennummer", neueKundennummer);
+
+      ladeKundenDropdown();
+      zeigeKundenListe();
+
+      ["firma","ansprechpartner","email","telefon","strasse","plz","ort","ustid"].forEach(f => {
+        document.getElementById(`kunde-${f}`).value = "";
+      });
+      document.getElementById("kunde-zahlungsziel").value = einstellungen.zahlungsziel;
+    }
+
+    function ladeKundenDropdown() {
+      const sel = document.getElementById("kunden-auswahl");
+      sel.innerHTML = '<option value="">– Wähle einen Kunden –</option>';
+      kunden.forEach(k => {
+        const opt = document.createElement("option");
+        opt.value = k.id;
+        opt.textContent = `${k.firma} (${k.kundennummer})`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function zeigeKundenListe() {
+      const div = document.getElementById("kunden-liste");
+      if (kunden.length === 0) {
+        div.innerHTML = "<p>Keine Kunden vorhanden.</p>";
+        return;
+      }
+      div.innerHTML = kunden.map(k => `
+        <div class="kunde-card">
+          <div class="kunde-header">
+            <strong>${k.firma}</strong>
+            <span>${k.kundennummer}</span>
+          </div>
+          <div>${k.ansprechpartner ? `z. Hd. ${k.ansprechpartner}<br>` : ""}${k.strasse}<br>${k.plz} ${k.ort}</div>
+          <div class="kunde-actions">
+            ${k.email ? `<a href="mailto:${k.email}">📧 ${k.email}</a>` : ""}
+            ${k.telefon ? `<a href="tel:${k.telefon}">📞 ${k.telefon}</a>` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // === DASHBOARD ===
+    function zeigeDashboard() {
+      const list = document.getElementById("rechnungen-liste");
+      if (rechnungen.length === 0) {
+        list.innerHTML = "<p>Noch keine Rechnungen erstellt.</p>";
+        return;
+      }
+      list.innerHTML = rechnungen.map(r => `
+        <div class="rechnung-item" onclick="oeffneRechnungsansicht('${r.id}')">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>Rechnung ${r.nummer}</strong>
+            <span class="rechnung-status status-${r.status || 'offen'}">
+              ${r.status === 'bezahlt' ? 'Bezahlt' : r.status === 'versendet' ? 'Versendet' : 'Offen'}
+            </span>
+          </div>
+          <div>${r.kunde.firma} • ${(r.positionen.reduce((s,p) => s + p.preis * p.menge, 0) * 1.19).toFixed(2)} €</div>
+          <div>${r.datum}</div>
+        </div>
+      `).join("");
+    }
+
+    function oeffneRechnungsansicht(id) {
+      const rechnung = rechnungen.find(r => r.id === id);
+      if (!rechnung) return;
+
+      let html = `
+        <h2>Rechnung ${rechnung.nummer}</h2>
+        <p><strong>Kunde:</strong> ${rechnung.kunde.firma}</p>
+        <table style="width:100%; border-collapse: collapse; margin:20px 0;">
+          <thead><tr style="background:#f1f5f9;">
+            <th style="border:1px solid #ddd; padding:8px;">Artikel</th>
+            <th style="border:1px solid #ddd; padding:8px;">Menge</th>
+            <th style="border:1px solid #ddd; padding:8px;">Brutto</th>
+          </tr></thead>
+          <tbody>
+      `;
+      rechnung.positionen.forEach(p => {
+        html += `<tr><td style="border:1px solid #ddd; padding:8px;">${p.name}</td><td>${p.menge}</td><td>${(p.preis * p.menge * 1.19).toFixed(2)} €</td></tr>`;
+      });
+      const sumBrutto = rechnung.positionen.reduce((s,p) => s + p.preis * p.menge, 0) * 1.19;
+      html += `
+          </tbody>
+        </table>
+        <p style="text-align:right; font-weight:bold;">Gesamt: ${sumBrutto.toFixed(2)} €</p>
+        <p style="margin-top:20px; color:#0d9488;">Vielen Dank für Ihre Bestellung! Wir freuen uns auf die weitere Zusammenarbeit.</p>
+        <div style="margin-top:20px;">
+          <button class="btn btn-primary" onclick="window.print()">🖨️ Drucken</button>
+          <button class="btn btn-secondary" onclick="aendereRechnungsStatus('${id}')">
+            Status: ${rechnung.status === 'bezahlt' ? 'Bezahlt' : rechnung.status === 'versendet' ? 'Versendet' : 'Offen'}
+          </button>
+        </div>
+      `;
+      document.getElementById("rechnungs-ansicht-inhalt").innerHTML = html;
+      document.getElementById("rechnungs-ansicht-popup").style.display = "block";
+    }
+
+    function aendereRechnungsStatus(id) {
+      const rechnung = rechnungen.find(r => r.id === id);
+      if (!rechnung) return;
+      const statusMap = { offen: 'versendet', versendet: 'bezahlt', bezahlt: 'offen' };
+      rechnung.status = statusMap[rechnung.status || 'offen'];
+      localStorage.setItem("rechnungen", JSON.stringify(rechnungen));
+      zeigeDashboard();
+      oeffneRechnungsansicht(id);
+    }
+
+    // === PDF MIT QR-CODE ===
+    function erstellePDF(rechnung) {
+      const doc = new jsPDF();
+      let y = 20;
+      doc.setFont("Inter", "normal");
+      doc.setFontSize(18);
+      doc.setTextColor(37, 99, 235);
+      doc.text(einstellungen.firma, 14, y);
+      doc.setTextColor(0);
+      y += 12;
+      doc.setFontSize(12);
+      doc.text(`Rechnung Nr.: ${rechnung.nummer}`, 14, y); y += 6;
+      doc.text(`Datum: ${rechnung.datum}`, 14, y); y += 12;
+      doc.text("Rechnungsadresse:", 14, y); y += 6;
+      const adrLines = [rechnung.kunde.firma];
+      if (rechnung.kunde.ansprechpartner) adrLines.push(`z. Hd. ${rechnung.kunde.ansprechpartner}`);
+      adrLines.push(rechnung.kunde.strasse);
+      adrLines.push(`${rechnung.kunde.plz} ${rechnung.kunde.ort}`);
+      if (rechnung.kunde.land !== "Deutschland") adrLines.push(rechnung.kunde.land);
+      adrLines.forEach(line => { doc.text(line, 14, y); y += 6; });
+      y += 8;
+
+      doc.setFont("Inter", "bold");
+      doc.text("Pos", 14, y);
+      doc.text("Artikel", 25, y);
+      doc.text("Menge", 125, y);
+      doc.text("Netto", 150, y);
+      doc.text("Brutto", 175, y);
+      doc.setFont("Inter", "normal");
+      y += 8;
+
+      rechnung.positionen.forEach((pos, i) => {
+        const n = pos.preis * pos.menge;
+        const b = n * 1.19;
+        doc.text(`${i+1}`, 14, y);
+        const lines = doc.splitTextToSize(pos.name, 90);
+        doc.text(lines[0] || "", 25, y);
+        doc.text(`${pos.menge}`, 125, y);
+        doc.text(`${n.toFixed(2)} €`, 150, y);
+        doc.text(`${b.toFixed(2)} €`, 175, y);
+        y += 6;
+        for (let j = 1; j < lines.length && y < 280; j++) {
+          doc.text(lines[j], 25, y); y += 6;
+        }
+        y += 4;
+      });
+
+      y += 10;
+      const sumNetto = rechnung.positionen.reduce((s, p) => s + p.preis * p.menge, 0);
+      const sumBrutto = sumNetto * 1.19;
+
+      doc.setFont("Inter", "bold");
+      doc.text("Summe Netto:", 125, y); doc.text(`${sumNetto.toFixed(2)} €`, 175, y); y += 6;
+      doc.text("MwSt. (19 %):", 125, y); doc.text(`${(sumNetto * 0.19).toFixed(2)} €`, 175, y); y += 6;
+      doc.text("Gesamt Brutto:", 125, y); doc.text(`${sumBrutto.toFixed(2)} €`, 175, y);
+      doc.setFont("Inter", "normal");
+
+      y += 12;
+      doc.text(`Zahlbar innerhalb von ${rechnung.kunde.zahlungsziel} Tagen ohne Abzug.`, 14, y);
+
+      // QR-Code
+      const qr = qrcode(0, 'M');
+      qr.addData(`Rechnung: ${rechnung.nummer}\nKunde: ${rechnung.kunde.firma}`);
+      qr.make();
+      const qrImg = qr.createImgTag(2, 4);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        doc.addImage(canvas.toDataURL("image/png"), "PNG", 160, y + 5, 40, 40);
+        doc.save(`Rechnung_${rechnung.nummer}.pdf`);
+      };
+      img.src = qrImg.match(/src="([^"]+)"/)[1];
+    }
+
+    // === RECHNUNG ERSTELLEN ===
+    function rechnungAusWarenkorb() {
+      const kId = document.getElementById("kunden-auswahl").value;
+      const kunde = kunden.find(k => k.id === kId);
+      if (!kunde) return alert("Bitte wähle einen Kunden aus.");
+      if (warenkorb.length === 0) return alert("Warenkorb ist leer.");
+
+      const rechnung = {
+        id: Date.now().toString(),
+        nummer: naechsteRechnungsnummer,
+        datum: document.getElementById("datum").value,
+        kunde,
+        positionen: [...warenkorb],
+        status: "offen",
+        erstellt: new Date().toISOString()
+      };
+
+      rechnungen.push(rechnung);
+      localStorage.setItem("rechnungen", JSON.stringify(rechnungen));
+
+      const [jahr, num] = naechsteRechnungsnummer.split("-");
+      naechsteRechnungsnummer = `${jahr}-${String(parseInt(num) + 1).padStart(3, '0')}`;
+      localStorage.setItem("naechsteRechnungsnummer", naechsteRechnungsnummer);
+
+      erstellePDF(rechnung);
+
+      warenkorb = [];
+      localStorage.setItem("warenkorb", JSON.stringify(warenkorb));
+      aktualisiereWarenkorbAnzeige();
+      schliesseWarenkorb();
+      zeigeDashboard();
+
+      alert(`✅ Rechnung ${rechnung.nummer} erstellt!`);
+    }
+
+    // === EINSTELLUNGEN ===
+    function oeffneEinstellungen() {
+      document.getElementById("einstellung-firma").value = einstellungen.firma;
+      document.getElementById("einstellung-zahlungsziel").value = einstellungen.zahlungsziel;
+      document.getElementById("einstellungen-popup").style.display = "block";
+    }
+    function speichereEinstellungen() {
+      einstellungen.firma = document.getElementById("einstellung-firma").value;
+      einstellungen.zahlungsziel = parseInt(document.getElementById("einstellung-zahlungsziel").value) || 14;
+      localStorage.setItem("einstellungen", JSON.stringify(einstellungen));
+      schliesseEinstellungen();
+      alert("Einstellungen gespeichert!");
+    }
+    function schliesseEinstellungen() {
+      document.getElementById("einstellungen-popup").style.display = "none";
+    }
+
+    // === HILFSFUNKTIONEN ===
+    function schliesseWarenkorb() { document.getElementById("warenkorb-popup").style.display = "none"; }
+    function schliesseKundePopup() { document.getElementById("kunde-bearbeiten-popup").style.display = "none"; }
+    function schliesseRechnungsansicht() { document.getElementById("rechnungs-ansicht-popup").style.display = "none"; }
+    function bestellungLeeren() {
+      if (confirm("Warenkorb wirklich leeren?")) {
+        warenkorb = [];
+        localStorage.setItem("warenkorb", JSON.stringify(warenkorb));
+        aktualisiereWarenkorbAnzeige();
+      }
+    }
+    function oeffneWarenkorb() {
+      const inhalt = document.getElementById("warenkorb-inhalt");
+      if (warenkorb.length === 0) {
+        inhalt.innerHTML = "<p>Dein Warenkorb ist leer.</p>";
+      } else {
+        inhalt.innerHTML = warenkorb.map(p => `
+          <div style="padding:10px 0;border-bottom:1px solid #e2e8f0;">
+            ${p.name} × ${p.menge} = ${(p.preis * p.menge).toFixed(2)} €
+          </div>
+        `).join("");
+      }
+      document.getElementById("warenkorb-popup").style.display = "block";
+    }
+    function oeffneDruckvorschau() {
+      alert("Druckvorschau-Funktion kann bei Bedarf ergänzt werden.");
+    }
+
+    // === START ===
+    document.getElementById("rechnungsnummer").value = naechsteRechnungsnummer;
+    ladeKundenDropdown();
+    befuellenGruppenDropdowns();
+    filterWarenliste(); // Zeigt alle Artikel an
+    zeigeKundenListe();
+    zeigeDashboard();
+    aktualisiereWarenkorbAnzeige();
+  </script>
+</body>
+</html>
